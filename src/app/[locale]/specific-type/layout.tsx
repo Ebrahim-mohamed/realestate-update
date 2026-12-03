@@ -7,7 +7,7 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col h-full overflow-hidden relative max-[1100px]:mt-[5rem] max-[500px]:h-[80%]">
+    <div className="flex flex-col h-full overflow-hidden relative max-[1100px]:mt-[5rem] max-[500px]:h-full">
       {/* <UnitInfo /> */}
       {children}
       <TypeNavBar />

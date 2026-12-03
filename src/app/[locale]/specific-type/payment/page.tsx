@@ -81,7 +81,7 @@ export default function SpecificTypePayment() {
   const isGround = appartment?.floor === "G";
 
   return (
-    <div className="h-[80%] max-[700px]:h-[78%] flex items-center">
+    <div className="h-full max-[700px]:h-[78%] flex items-center">
       <div className="flex gap-[20rem] max-[1100px]:gap-[10rem] w-full h-[90%] max-[1100px]:flex-col">
         
         <img

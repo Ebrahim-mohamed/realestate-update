@@ -17,7 +17,7 @@ export default function FloorTourPage() {
   }
 
   return (
-    <div className="w-full h-[80%] max-[700px]:h-[78%] flex items-center">
+    <div className="w-full h-full max-[700px]:h-[78%] flex items-center">
       <iframe src={url} className="w-full h-[90%]" allowFullScreen />
     </div>
   );

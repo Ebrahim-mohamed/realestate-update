@@ -43,7 +43,7 @@ export default function SpecificTypeFloorPlane() {
   if (!imageName) return null;
 
   return (
-    <div className="h-[80%] max-[700px]:h-[78%] flex items-center">
+    <div className="h-full max-[700px]:h-[78%] flex items-center">
       <div className="flex items-center w-full justify-center h-[90%] bg-white rounded-[2.5rem] relative">
         <SpeTypeFloorPlan imageName={imageName} />
         <button

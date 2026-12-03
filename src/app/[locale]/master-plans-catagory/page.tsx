@@ -1,57 +1,50 @@
 "use client";
 
-import { Type } from "@/app/components/Type";
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import ClickableImageSection from "./ClickableimageSection";
-import { useParams } from "next/navigation";
-import { QuarterAllData } from "@/types/building";
-import { getQuarters } from "@/lib/actions/building";
+import { useParams, useRouter } from "next/navigation";
+import ClickableImageSequence from "./ClickableimageSection";
+import { TypesDock } from "./TypesDock";
+
+// Where the "Floor plan" button goes (change it if your floor plan page has another path)
+const FLOOR_PLAN_ROUTE = "specific-type/floor-plans";
 
 export default function MasterPlansCategory() {
-  const t = useTranslations("mainPage");
   const params = useParams();
+  const router = useRouter();
 
-  const [selectedType, setSelectedType] = useState<string>("");
-  const [filteredQuarters, setFilteredQuarters] = useState<QuarterAllData[]>([]);
+  const [selectedModel, setSelectedModel] = useState(""); // "" or "model-1" ... "model-4"
 
+  // Coming from the floor plan page ("View on Master Plan"): ?model=model-1 selects that type
   useEffect(() => {
-    async function fetchAndFilter() {
-      if (!selectedType) return;
-      const allQuarters = await getQuarters();
-      // Pass ALL quarters of selected type — available AND sold
-      // ClickableImageSection handles coloring green/red
-      const matched = allQuarters.filter(
-        (q) => q.appartmentType === selectedType
-      );
-      setFilteredQuarters(matched);
-    }
-    fetchAndFilter();
-  }, [selectedType]);
+    const model = new URLSearchParams(window.location.search).get("model");
+    if (model && /^model-[1-4]$/.test(model)) setSelectedModel(model);
+  }, []);
 
-  const handleTypeSelect = (type: string) => {
-    setSelectedType(type);
+  const handleSelect = (model: string) => {
+    setSelectedModel(model);
+  };
+
+  const handleFloorPlan = (model: string) => {
+    router.push(`/${params.locale}/${FLOOR_PLAN_ROUTE}?model=${model}`);
   };
 
   return (
-    <div className="flex h-full py-[4rem] w-full gap-20 max-[1200px]:flex-col max-[700px]:h-[78%]">
-      <ClickableImageSection
-        quarters={filteredQuarters}
-        selectedType={selectedType}
-        locale={params.locale as string}
-      />
-
-      <div className="flex flex-col gap-4 h-full w-full">
-        <h1 className="text-[6rem] font-semibold text-center dark:text-white text-[#003349]">
-          {t("property-types")}
-        </h1>
-        <div className="grid grid-cols-2 gap-20 h-full">
-          <Type  name="A" select={handleTypeSelect} />
-          <Type  name="B" select={handleTypeSelect} />
-          <Type  name="C" select={handleTypeSelect} />
-          <Type  name="D" select={handleTypeSelect} />
-        </div>
+    <>
+      {/* Full screen 3D master plan (fixed, so it escapes the layout padding; the header stays on top) */}
+      <div className="fixed inset-0 w-screen h-screen z-10 overflow-hidden bg-black">
+        <ClickableImageSequence
+          fullScreen
+          selectedModel={selectedModel}
+          link={`/${params.locale}/building`}
+        />
       </div>
-    </div>
+
+      {/* Floating glass dock at the bottom with the types */}
+      <TypesDock
+        selectedModel={selectedModel}
+        select={handleSelect}
+        onFloorPlan={handleFloorPlan}
+      />
+    </>
   );
 }

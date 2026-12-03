@@ -1,146 +1,144 @@
 "use client";
-
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose,
-} from "@/components/ui/dialog";
-import { FormInput } from "./FormInput";
-import { useForm } from "react-hook-form";
-import { inquirySchema, InquiryType } from "@/schema/inquireForm.schem";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { createInquiry } from "@/lib/actions/inquiryForms";
-import { useState } from "react";
+import { useParams } from "next/navigation";
+import InquiryForm from "./InquiryForm";
 
-export default function InquiryFormDialog({ content }: { content: string }) {
-  const [hover, setHover] = useState<string>("");
-  const [open, setOpen] = useState(false);
+// The button (same look as your nav tabs) + the glass dialog that opens on click.
+// Used by MainNavBarTab:  <InquiryFormDialog content="inquiry-form" />
+// You can also pass your own button with `trigger` (used by Send / Inquire about ...).
+export default function InquiryFormDialog({
+  content,
+  unit,
+  trigger,
+}: {
+  content: string; // translation key in "NavBars", e.g. "inquiry-form"
+  unit?: string; // optional: the apartment / building the visitor asks about
+  trigger?: (open: () => void) => ReactNode; // optional custom button
+}) {
   const t = useTranslations("NavBars");
-  const contentTranslate = useTranslations("inquiry-form");
+  const params = useParams();
+  const isAr = params.locale === "ar";
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<InquiryType>({
-    resolver: zodResolver(inquirySchema),
-  });
+  useEffect(() => setMounted(true), []);
 
-  async function onSubmitInq(data: InquiryType) {
-    try {
-      await createInquiry({
-        firstName: data.firstName,
-        lastName: data.lastName,
-        phone: data.phone,
-        email: data.email,
-        brokerName: data.brokerName || undefined,
-        unit: JSON.parse(localStorage.getItem("unit-number") || ""),
-      });
-      setOpen(false);
-    } catch (err) {
-      console.error("Submission error:", err);
-    }
+  // Button text: your translation if it exists, otherwise "Inquire"
+  let label = isAr ? "استفسر" : "Inquire";
+  try {
+    const raw = t(content);
+    if (raw && !raw.includes(content)) label = raw;
+  } catch {
+    // keep the fallback
   }
 
+  // Escape closes + the page behind does not scroll while the dialog is open
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
+    <>
+      {/* The button: a custom one, or the one of the navbar (same sizes as MainNavBarTab) */}
+      {trigger ? (
+        trigger(() => setOpen(true))
+      ) : (
         <button
-          onMouseEnter={() => setHover("share")}
-          onMouseLeave={() => setHover("")}
-         className={`  max-[1100px]:min-w-[75rem]    border-white   max-[900px]:text-[4.6rem] max-[400px]:text-[4rem] max-[900px]:min-w-[45rem] max-[1100px]:text-[8rem] max-[700px]:min-w-[43rem] max-[400px]:min-w-[35rem] max-[700px]:text-[5rem] flex items-center justify-center gap-8 text-[4.5rem] w-full font-semibold  py-[6rem] 
-      }  rounded-[1rem] rounded-[2.5rem]         flex-1 dark:hover:bg-transparent hover:bg-[#1F1F1F] dark:hover:text-white dark:hover:border-[0.3px] dark:hover:border-white hover:cursor-pointer dark:text-white text-[#003349] dark:shadow-2xl  backdrop-blur-[10px] dark:bg-[#ffffff26] bg-[#ffffff80] hover:bg-transparent hover:border-[0.3px] hover:border hover:border-white 
-      }`}>
-          <img
-            src={
-              hover === "share"
-                ? `/assets/navBar-icons/inquiry-form.svg`
-                : `/assets/navBar-icons/inquiry-form.svg`
-            }
-            className="w-[6rem] h-[6rem] hidden dark:block"
-          />
-          <img
-            src={
-              hover === "share"
-                ? `/assets/navBar-icons/inquiry-form.svg`
-                : `/assets/navBar-icons/inquiry-form-black.svg`
-            }
-            className="w-[6rem] h-[6rem] dark:hidden block"
-          />
-          {t(content)}
-        </button>
-      </DialogTrigger>
-      <DialogContent className="!w-[70%] max-[700px]:!w-[90%] bg-[#FCF9F5] p-[9rem] rounded-[2.5rem] !max-w-none flex flex-col justify-center items-center [button[data-slot='dialog-close']]:w-20">
-        <DialogHeader className="self-start mb-[7rem] dark:text-black">
-          <DialogTitle className="text-8xl font-bold">
-            {contentTranslate("title")}
-          </DialogTitle>
-        </DialogHeader>
-
-        <form
-          onSubmit={handleSubmit(onSubmitInq)}
-          className="w-full flex flex-col items-center gap-[6rem]"
+          type="button"
+          onClick={() => setOpen(true)}
+          className={`
+            max-[900px]:text-[4.6rem] max-[400px]:text-[4rem] max-[1100px]:text-[8rem] max-[700px]:text-[5rem]
+            flex items-center justify-center gap-8 text-[3.5rem] font-semibold
+            py-[3rem] px-[5rem] max-[1100px]:px-[8rem]
+            rounded-[2.5rem] flex-1 hover:cursor-pointer
+            bg-[#17324A] hover:bg-[#003349] text-white
+            duration-300 hover:scale-105
+            ${isAr ? " AlmaraiFont " : ""}
+          `}
         >
-          <div className="flex items-center gap-[6rem] w-full">
-            <FormInput
-              type="text"
-              placeholder={contentTranslate("first-name")}
-              prop={register("firstName")}
-              isInq
-              error={errors.firstName?.message}
-            />
-            <FormInput
-              type="text"
-              placeholder={contentTranslate("last-name")}
-              prop={register("lastName")}
-              isInq
-              error={errors.lastName?.message}
-            />
-          </div>
-          <FormInput
-            type="number"
-            prop={register("phone")}
-            placeholder={contentTranslate("phone-number")}
-            isInq
-            error={errors.phone?.message}
-          />
-          <FormInput
-            type="email"
-            placeholder={contentTranslate("e-mail")}
-            prop={register("email")} // Fixed field name to match the server-side code
-            isInq
-            error={errors.email?.message} // Fixed field name to match the server-side code
-          />
-          <FormInput
-            type="text"
-            placeholder={contentTranslate("broker-name")}
-            prop={register("brokerName")}
-            isInq
-            error={errors.brokerName?.message}
-          />
+          {label}
+        </button>
+      )}
 
-          <div className="flex items-center gap-[6rem] w-full">
-            <button
-              type="submit"
-              className="w-full py-[5rem] px-[17rem] bg-black text-white rounded-[2.5rem] border-[0.8rem] border-black text-[5rem] font-semibold"
+      {/* The dialog (rendered on <body>, so it is above the header and the map) */}
+      {mounted &&
+        open &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center p-[3rem] max-[1100px]:p-[4rem]"
+            style={{ animation: "inqFade 0.3s ease both" }}
+            onMouseDown={(e) => {
+              // click on the dark area closes it
+              if (e.target === e.currentTarget) setOpen(false);
+            }}
+          >
+            <style>{`
+              @keyframes inqFade{from{opacity:0}to{opacity:1}}
+              @keyframes inqPop{from{opacity:0;transform:translateY(2rem) scale(.97)}to{opacity:1;transform:none}}
+            `}</style>
+
+            {/* dark + blurred background */}
+            <div className="absolute inset-0 bg-[#0b1a26]/45 backdrop-blur-md pointer-events-none" />
+
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="inq-title"
+              dir={isAr ? "rtl" : "ltr"}
+              style={{ animation: "inqPop 0.35s ease both" }}
+              className={`
+                relative w-[112rem] max-w-full max-h-full overflow-y-auto
+                max-[1100px]:w-[190rem]
+                p-[5rem] max-[1100px]:p-[8rem] max-[700px]:p-[6rem]
+                rounded-[5rem] max-[1100px]:rounded-[9rem]
+                bg-[#eceeef]/90 dark:bg-[#1b2a38]/90
+                backdrop-blur-2xl backdrop-saturate-150
+                border border-white/60 dark:border-white/15
+                shadow-[0_20px_80px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.8)]
+                text-[#003349] dark:text-white
+                ${isAr ? " AlmaraiFont " : ""}
+              `}
             >
-              {contentTranslate("submit")}
-            </button>
-            <DialogClose asChild>
-              <button
-                type="button"
-                className="w-full py-[5rem] px-[17rem] bg-transparent text-black border-[0.8rem] border-black rounded-[2.5rem] text-[5rem] font-semibold"
-              >
-                {contentTranslate("cancel")}
-              </button>
-            </DialogClose>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+              {/* Title + close */}
+              <div className="flex items-start justify-between mb-[4rem] max-[1100px]:mb-[7rem]">
+                <h2
+                  id="inq-title"
+                  className="font-serif text-[8.4rem] max-[1100px]:text-[15rem] max-[700px]:text-[11rem] leading-none"
+                >
+                  {label}
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => setOpen(false)}
+                  className="
+                    shrink-0 flex items-center justify-center rounded-full cursor-pointer
+                    w-[8rem] h-[8rem] max-[1100px]:w-[15rem] max-[1100px]:h-[15rem] max-[700px]:w-[11rem] max-[700px]:h-[11rem]
+                    bg-white text-[#003349] hover:scale-110 duration-300
+                    shadow text-[4rem] max-[1100px]:text-[7.5rem] max-[700px]:text-[5.5rem] leading-none
+                  "
+                >
+                  ×
+                </button>
+              </div>
+
+              <InquiryForm unit={unit} onClose={() => setOpen(false)} />
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }

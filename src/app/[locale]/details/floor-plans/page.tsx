@@ -1,52 +1,62 @@
-import { TypeButton } from "./TypeButton";
+import { TypeCard } from "./TypeCard";
+
+// Edit the data here. Leave a value as "" to show "—" (and plan: null shows "Plan coming soon").
+// To add a type, copy one line and change the letter.
+const TYPES = [
+  {
+    letter: "A",
+    plan: "/assets/floor_plans/type-a-model-a-hoz.webp",
+    area: "182",
+    bedrooms: "3",
+    bathrooms: "3",
+    price: "5,446,350",
+    available: 14,
+  },
+  {
+    letter: "B",
+    plan: null,
+    area: "",
+    bedrooms: "",
+    bathrooms: "",
+    price: "",
+    available: 20,
+  },
+  {
+    letter: "C",
+    plan: null,
+    area: "",
+    bedrooms: "",
+    bathrooms: "",
+    price: "",
+    available: 16,
+  },
+  {
+    letter: "D",
+    plan: null,
+    area: "",
+    bedrooms: "",
+    bathrooms: "",
+    price: "",
+    available: 16,
+  },
+];
 
 export default function FloorPlan() {
   return (
-    <div className="h-full w-full py-[5rem] flex flex-col gap-[5rem]">
-      <div className="flex gap-[4rem] flex-1 grow max-[1100px]:flex-col">
-        <TypeButton
-          model="A"
-          type="model-a"
-          imageName="a"
-          data="building-3-6-9-12"
+    <div className="h-full w-full py-[3rem] flex gap-[3rem] max-[1100px]:flex-col max-[1100px]:gap-[5rem]">
+      {TYPES.map((type, index) => (
+        <TypeCard
+          key={type.letter}
+          letter={type.letter}
+          plan={type.plan}
+          area={type.area}
+          bedrooms={type.bedrooms}
+          bathrooms={type.bathrooms}
+          price={type.price}
+          available={type.available}
+          modelParam={`model-${index + 1}`}
         />
-
-        <TypeButton
-          model="B"
-          type="model-b"
-          imageName="b"
-          data="building-16-17"
-        />
-
-        <TypeButton
-          model="C"
-          type="model-c"
-          imageName="c"
-          data="building-13-14-15"
-        />
-
-        <TypeButton
-          model="D"
-          type="model-d"
-          imageName="d"
-          data="building-1-2-4-5"
-        />
-
-        <TypeButton
-          model="E"
-          type="model-e"
-          imageName="e"
-          data="building-7-8-10-11"
-        />
-      </div>
+      ))}
     </div>
   );
 }
-      // <div className="flex gap-[8rem] flex-1 grow max-[500px]:flex-col">
-      //   <TypeComponent content="model-1" />
-      //   <TypeComponent content="model-2" />
-      // </div>
-      // <div className="flex gap-[8rem] flex-1 grow max-[500px]:flex-col">
-      //   <TypeComponent content="model-3" />
-      //   <TypeComponent content="model-4" />
-      // </div>

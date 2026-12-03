@@ -6,159 +6,73 @@ import {
   Libraries,
   OverlayView,
 } from "@react-google-maps/api";
-import { useCallback, useState, useEffect } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
+import { center, locations, type Eta } from "./locationsData";
+import { CategoryIcon } from "./CategoryIcon";
 
 const LIBRARIES: Libraries = ["places", "geometry", "marker"];
 const GOOGLE_MAPS_API_KEY = "AIzaSyDUofPccWK7lY1FR6Em5q1vjmqNypG_W9o";
 
-const locations = [
+const PIN_COLOR = "#b5442c"; // normal pin
+const PIN_ACTIVE_COLOR = "#17324A"; // selected pin
+
+// Soft beige map (like the design)
+const MAP_STYLES: google.maps.MapTypeStyle[] = [
+  { elementType: "geometry", stylers: [{ color: "#eae3d6" }] },
+  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#6b7a8a" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#eae3d6" }] },
+  { featureType: "poi", stylers: [{ visibility: "off" }] },
+  { featureType: "transit", stylers: [{ visibility: "off" }] },
   {
-    id: 1,
-    lat: 29.9759002,
-    lng: 31.1308735,
-    name: "Giza Pyramids",
-    category: "landmarks",
+    featureType: "poi.park",
+    elementType: "geometry",
+    stylers: [{ visibility: "on" }, { color: "#dce3d4" }],
   },
   {
-    id: 2,
-    lat: 30.0154,
-    lng: 31.1893,
-    name: "Grand Egyptian Museum",
-    category: "landmarks",
+    featureType: "road",
+    elementType: "geometry",
+    stylers: [{ color: "#ffffff" }],
   },
   {
-    id: 3,
-    lat: 30.056021,
-    lng: 30.976639,
-    name: "Sheikh Zayed City",
-    category: "landmarks",
+    featureType: "road",
+    elementType: "geometry.stroke",
+    stylers: [{ color: "#f1ece1" }],
   },
   {
-    id: 4,
-    lat: 29.9719,
-    lng: 30.9465,
-    name: "Egyptian Media Production City",
-    category: "landmarks",
+    featureType: "road.highway",
+    elementType: "geometry",
+    stylers: [{ color: "#ffffff" }],
   },
   {
-    id: 5,
-    lat: 30.1147,
-    lng: 30.8933,
-    name: "Sphinx International Airport",
-    category: "landmarks",
+    featureType: "administrative",
+    elementType: "geometry.stroke",
+    stylers: [{ color: "#d6cfc0" }],
   },
   {
-    id: 30,
-    lat: 29.955866,
-    lng: 31.0431214,
-    name: "6th October Military Hospital",
-    category: "hospitals",
-  },
-  {
-    id: 31,
-    lat: 29.9458854,
-    lng: 31.0748197,
-    name: "Magdi Yacoub Global Heart Centre",
-    category: "hospitals",
-  },
-  {
-    id: 32,
-    lat: 29.9485858,
-    lng: 31.0968937,
-    name: "Al Waha Hospital",
-    category: "hospitals",
-  },
-  {
-    id: 10,
-    lat: 30.0275,
-    lng: 30.9869,
-    name: "Nile University.",
-    category: "education",
-  },
-  {
-    id: 13,
-    lat: 29.9533,
-    lng: 30.9525,
-    name: "Misr University for Science and Technology",
-    category: "education",
-  },
-  {
-    id: 14,
-    lat: 29.977,
-    lng: 30.948,
-    name: "6th of October University",
-    category: "education",
-  },
-  {
-    id: 15,
-    lat: 30.0619,
-    lng: 30.9496,
-    name: "Zewail City of Science and Technology",
-    category: "education",
-  },
-  {
-    id: 40,
-    lat: 30.0167,
-    lng: 31.0667,
-    name: "Newgiza University",
-    category: "education",
-  },
-  {
-    id: 16,
-    lat: 29.9719,
-    lng: 31.0177,
-    name: "Mall of Egypt",
-    category: "shopping",
-  },
-  {
-    id: 18,
-    lat: 30.0068,
-    lng: 30.9746,
-    name: "Mall of Arabia",
-    category: "shopping",
-  },
-  {
-    id: 19,
-    lat: 29.9718,
-    lng: 31.0195,
-    name: "Ski Egypt",
-    category: "shopping",
-  },
-  {
-    id: 21,
-    lat: 30.0121,
-    lng: 31.1515,
-    name: "Dream Park",
-    category: "entertainment",
-  },
-  {
-    id: 22,
-    lat: 29.9628,
-    lng: 31.0248,
-    name: "Magic Land",
-    category: "entertainment",
-  },
-  {
-    id: 23,
-    lat: 29.972,
-    lng: 31.018,
-    name: "VOX Cinemas",
-    category: "entertainment",
+    featureType: "water",
+    elementType: "geometry",
+    stylers: [{ color: "#c9d9dc" }],
   },
 ];
 
-const containerStyle = {
-  width: "100%",
-  height: "100%",
-  overflow: "hidden",
-};
-
-const center = { lat: 29.9059596, lng: 31.0558759 };
-
 export function AllLocationsGoogleMapComponent({
   selected,
+  activeId,
+  setActiveId,
+  setEtas,
 }: {
   selected: string;
+  activeId: number | null;
+  setActiveId: (id: number | null) => void;
+  setEtas: Dispatch<SetStateAction<Record<number, Eta>>>;
 }) {
   const { isLoaded } = useJsApiLoader({
     googleMapsApiKey: GOOGLE_MAPS_API_KEY,
@@ -166,220 +80,277 @@ export function AllLocationsGoogleMapComponent({
   });
 
   const [map, setMap] = useState<google.maps.Map | null>(null);
-  const [isRTL, setIsRTL] = useState(false);
-  const [activeId, setActiveId] = useState<number | null>(null);
-  const [windowSize, setWindowSize] = useState({
-    width: typeof window !== "undefined" ? window.innerWidth : 1200,
-    height: typeof window !== "undefined" ? window.innerHeight : 800,
-  });
+  const [windowWidth, setWindowWidth] = useState(
+    typeof window !== "undefined" ? window.innerWidth : 1200
+  );
 
   useEffect(() => {
-    const handleResize = () => {
-      setWindowSize({
-        width: window.innerWidth,
-        height: window.innerHeight,
-      });
-    };
+    const handleResize = () => setWindowWidth(window.innerWidth);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  const defaultZoom = windowWidth > 2500 ? 12 : 11;
+
+  const options = useMemo<google.maps.MapOptions>(
+    () => ({
+      minZoom: 1,
+      maxZoom: 23,
+      disableDoubleClickZoom: false,
+      scrollwheel: true,
+      gestureHandling: "greedy",
+      fullscreenControl: false,
+      zoomControl: false,
+      mapTypeControl: false,
+      streetViewControl: false,
+      rotateControl: false,
+      scaleControl: false,
+      clickableIcons: false,
+      styles: MAP_STYLES,
+    }),
+    []
+  );
+
+  // Real driving times for all locations in one request (estimates are used until it answers)
   useEffect(() => {
-    const dir = document.documentElement.getAttribute("dir") || "ltr";
-    setIsRTL(dir === "rtl");
-  }, []);
+    if (!isLoaded) return;
+    try {
+      const service = new google.maps.DistanceMatrixService();
+      service.getDistanceMatrix(
+        {
+          origins: [center],
+          destinations: locations.map((l) => ({ lat: l.lat, lng: l.lng })),
+          travelMode: google.maps.TravelMode.DRIVING,
+        },
+        (response, status) => {
+          if (status !== google.maps.DistanceMatrixStatus.OK || !response)
+            return;
+          const elements = response.rows[0]?.elements;
+          if (!elements) return;
+          setEtas((prev) => {
+            const next = { ...prev };
+            locations.forEach((l, i) => {
+              const el = elements[i];
+              if (
+                el &&
+                el.status === google.maps.DistanceMatrixElementStatus.OK
+              ) {
+                next[l.id] = {
+                  seconds: el.duration.value,
+                  meters: el.distance.value,
+                  approx: false,
+                };
+              }
+            });
+            return next;
+          });
+        }
+      );
+    } catch {
+      // keep the fallback estimates
+    }
+  }, [isLoaded, setEtas]);
 
-  // Reset active pin when category changes
+  // Zoom: to the clicked place (with Etala), or to the chosen category, or back to the default view
   useEffect(() => {
-    setActiveId(null);
-  }, [selected]);
+    if (!map) return;
 
-  const onLoad = useCallback((map: google.maps.Map) => {
-    setMap(map);
-  }, []);
+    const div = map.getDiv();
+    const pad = Math.round(Math.min(div.clientWidth, div.clientHeight) * 0.16);
+    const padding = { top: pad, bottom: pad, left: pad, right: pad };
 
-  const onUnmount = useCallback(() => {
-    setMap(null);
-  }, []);
+    const bounds = new google.maps.LatLngBounds();
+    bounds.extend(center);
 
-  const getMarkerStyle = (isMainMarker = false) => ({
-    width: isMainMarker ? "100px" : "50px",
-    height: isMainMarker ? "100px" : "50px",
-    transform: isMainMarker
-      ? isRTL
-        ? "translate(50%, -100%) scaleX(-1)"
-        : "translate(-50%, -100%)"
-      : isRTL
-      ? "translate(50%, -50%) scaleX(-1)"
-      : "translate(-50%, -50%)",
-    position: "absolute" as const,
-  });
+    if (activeId !== null) {
+      const loc = locations.find((l) => l.id === activeId);
+      if (loc) bounds.extend({ lat: loc.lat, lng: loc.lng });
+    } else if (selected) {
+      locations
+        .filter((l) => l.category === selected)
+        .forEach((l) => bounds.extend({ lat: l.lat, lng: l.lng }));
+    } else {
+      map.panTo(center);
+      map.setZoom(defaultZoom);
+      return;
+    }
 
-  const getLabelStyle = () => ({
-    whiteSpace: "nowrap" as const,
-    transform: "translate(-50%, 0)",
-    textAlign: "center" as const,
-    position: "absolute" as const,
-    left: "50%",
-  });
+    map.fitBounds(bounds, padding);
+    const listener = google.maps.event.addListenerOnce(map, "idle", () => {
+      const z = map.getZoom();
+      if (z && z > 15) map.setZoom(15);
+    });
+    return () => listener.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, activeId, map]);
 
-  const getMapScale = () => {
-    return windowSize.width > 2500 ? "scale(4)" : "scale(1)";
-  };
+  const onLoad = useCallback((m: google.maps.Map) => setMap(m), []);
+  const onUnmount = useCallback(() => setMap(null), []);
 
-  const getMapZoom = () => {
-    return windowSize.width > 2500 ? 12 : 11;
+  const zoomBy = (delta: number) => {
+    if (!map) return;
+    map.setZoom((map.getZoom() ?? defaultZoom) + delta);
   };
 
   if (!isLoaded) {
-    return <p>Loading map...</p>;
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-[#eae3d6] text-[#003349] text-[3rem]">
+        Loading map...
+      </div>
+    );
   }
 
+  const zoomBtn =
+    "w-[7rem] h-[7rem] max-[1100px]:w-[11rem] max-[1100px]:h-[11rem] flex items-center justify-center rounded-[2rem] " +
+    "bg-white/90 text-[#003349] text-[4.4rem] max-[1100px]:text-[7rem] leading-none cursor-pointer " +
+    "shadow-[0_4px_16px_rgba(0,0,0,0.15)] hover:bg-white hover:scale-105 duration-200 select-none";
+
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        overflow: "hidden",
-        borderRadius: "2.5rem",
-      }}
-    >
-      <div
-        style={{
-          transform: getMapScale(),
-          transformOrigin: "bottom bottom",
-          width: "100%",
-          height: "100%",
-        }}
+    <div className="relative w-full h-full overflow-hidden rounded-[2.5rem]">
+      <GoogleMap
+        mapContainerStyle={{ width: "100%", height: "100%" }}
+        center={center}
+        zoom={defaultZoom}
+        onLoad={onLoad}
+        onUnmount={onUnmount}
+        onClick={() => setActiveId(null)}
+        options={options}
       >
-        <GoogleMap
-          mapContainerStyle={containerStyle}
-          center={center}
-          zoom={getMapZoom()}
-          onLoad={onLoad}
-          onUnmount={onUnmount}
-          onClick={() => setActiveId(null)}
-          options={{
-            minZoom: 1,
-            maxZoom: 23,
-            disableDoubleClickZoom: false,
-            scrollwheel: true,
-            gestureHandling: "greedy",
-            fullscreenControl: true,
-            zoomControl: false,
-            mapTypeControl: false,
-            streetViewControl: false,
-            rotateControl: false,
-            scaleControl: false,
-          }}
+        {/* Etala: navy label, a thin stem and a dot on the real position */}
+        <OverlayView
+          position={center}
+          mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
         >
-          {/* Main project marker */}
-          <OverlayView
-            position={center}
-            mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 0,
+              transform: "translate(-50%, calc(-100% + 0.8rem))",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              pointerEvents: "none",
+            }}
           >
-            <div style={{ position: "relative" }}>
-              <img
-                src="/assets/map-marker.png"
-                alt="Main marker"
-                style={getMarkerStyle(true)}
-              />
+            <div
+              className="font-serif text-white bg-[#17324A] tracking-[0.2rem] shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+              style={{
+                padding: "1.4rem 3.2rem",
+                borderRadius: "1.6rem",
+                fontSize: "3.6rem",
+                lineHeight: 1,
+                whiteSpace: "nowrap",
+              }}
+            >
+              ETALA
             </div>
-          </OverlayView>
+            <div style={{ width: "0.2rem", height: "3rem", background: "#17324A" }} />
+            <div
+              style={{
+                width: "1.6rem",
+                height: "1.6rem",
+                borderRadius: "9999px",
+                background: "#17324A",
+                border: "0.3rem solid white",
+              }}
+            />
+          </div>
+        </OverlayView>
 
-          {/* Main project label */}
-          <OverlayView
-            position={center}
-            mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
-          >
-            <div style={getLabelStyle()}>
-              <div
-                className="text-orange-400 text-[6rem] max-[700px]:text-[8rem] font-bold"
-                style={{ direction: isRTL ? "rtl" : "ltr" }}
+        {/* Pins of the selected category */}
+        {locations
+          .filter((m) => selected === m.category)
+          .map((m) => {
+            const isActive = activeId === m.id;
+            return (
+              <OverlayView
+                key={m.id}
+                position={{ lat: m.lat, lng: m.lng }}
+                mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
+                zIndex={isActive ? 1000 : 1}
               >
-                Etala
-              </div>
-            </div>
-          </OverlayView>
-
-          {/* Category location markers */}
-          {locations
-            .filter((m) => selected === m.category)
-            .map((m) => {
-              const isActive = activeId === m.id;
-              return (
-                <OverlayView
-                  key={m.id}
-                  position={{ lat: m.lat, lng: m.lng }}
-                  mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
-                >
-                  <div
-                    style={{ position: "relative", cursor: "pointer" }}
+                <div style={{ position: "relative" }}>
+                  <button
+                    type="button"
+                    aria-label={m.name}
                     onClick={(e) => {
                       e.stopPropagation();
                       setActiveId(isActive ? null : m.id);
                     }}
+                    style={{
+                      position: "absolute",
+                      left: 0,
+                      top: 0,
+                      width: "6rem",
+                      height: "6rem",
+                      borderRadius: "9999px",
+                      background: isActive ? PIN_ACTIVE_COLOR : PIN_COLOR,
+                      border: "0.4rem solid white",
+                      color: "white",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      boxShadow: "0 4px 14px rgba(0,0,0,0.3)",
+                      transform: `translate(-50%, -50%) scale(${
+                        isActive ? 1.25 : 1
+                      })`,
+                      transition: "transform 0.2s ease, background 0.2s ease",
+                    }}
                   >
-                    <img
-                      src={`/assets/location-icons/${m.category}-move.svg`}
-                      alt={m.name}
-                      style={{
-                        ...getMarkerStyle(),
-                        transition: "transform 0.2s ease",
-                        filter: isActive
-                          ? "drop-shadow(0 0 6px rgba(0,0,0,0.5))"
-                          : "none",
-                        transform: isActive
-                          ? isRTL
-                            ? "translate(50%, -60%) scaleX(-1) scale(1.2)"
-                            : "translate(-50%, -60%) scale(1.2)"
-                          : getMarkerStyle().transform,
-                      }}
+                    <CategoryIcon
+                      name={m.category}
+                      className="w-[3rem] h-[3rem]"
                     />
+                  </button>
 
-                    {/* Tooltip bubble */}
-                    {isActive && (
-                      <div
-                        style={{
-                          position: "absolute",
-                          left: "50%",
-                          bottom: "calc(100% + 10px)",
-                          transform: "translateX(-50%)",
-                          backgroundColor: "white",
-                          color: "#003349",
-                          padding: "6px 12px",
-                          borderRadius: "8px",
-                          whiteSpace: "nowrap",
-                          fontSize: "13px",
-                          fontWeight: 600,
-                          boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
-                          zIndex: 9999,
-                          pointerEvents: "none",
-                          direction: isRTL ? "rtl" : "ltr",
-                        }}
-                      >
-                        {m.name}
-                        {/* Arrow pointing down */}
-                        <div
-                          style={{
-                            position: "absolute",
-                            bottom: "-6px",
-                            left: "50%",
-                            transform: "translateX(-50%)",
-                            width: 0,
-                            height: 0,
-                            borderLeft: "6px solid transparent",
-                            borderRight: "6px solid transparent",
-                            borderTop: "6px solid white",
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                </OverlayView>
-              );
-            })}
-        </GoogleMap>
+                  {/* Name bubble over the selected pin */}
+                  {isActive && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        left: 0,
+                        top: 0,
+                        transform: "translate(-50%, calc(-100% - 5.4rem))",
+                        background: "white",
+                        color: "#003349",
+                        padding: "1rem 2.4rem",
+                        borderRadius: "9999px",
+                        whiteSpace: "nowrap",
+                        fontSize: "2.6rem",
+                        fontWeight: 500,
+                        boxShadow: "0 4px 14px rgba(0,0,0,0.2)",
+                        pointerEvents: "none",
+                      }}
+                    >
+                      {m.name}
+                    </div>
+                  )}
+                </div>
+              </OverlayView>
+            );
+          })}
+      </GoogleMap>
+
+      {/* Zoom buttons */}
+      <div className="absolute end-[2.5rem] bottom-[2.5rem] flex flex-col gap-[1.5rem]">
+        <button
+          type="button"
+          aria-label="Zoom in"
+          onClick={() => zoomBy(1)}
+          className={zoomBtn}
+        >
+          +
+        </button>
+        <button
+          type="button"
+          aria-label="Zoom out"
+          onClick={() => zoomBy(-1)}
+          className={zoomBtn}
+        >
+          −
+        </button>
       </div>
     </div>
   );

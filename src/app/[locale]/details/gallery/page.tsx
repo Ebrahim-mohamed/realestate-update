@@ -38,7 +38,7 @@ export default function Gallery() {
   if (!images) return <div>Loading...</div>;
 
   return (
-    <div className="flex gap-[4rem] items-center w-full h-[80%] overflow-auto">
+    <div className="flex gap-[4rem] items-center w-full h-full overflow-auto">
       <div className="h-full">
         <div className="my-[5rem] grid grid-cols-3 w-full justify-start gap-[3rem]">
           {images.map((image) => (

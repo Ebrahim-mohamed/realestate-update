@@ -22,13 +22,16 @@ export default async function LocaleLayout({
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <body className="overflow-hidden font-sans">
         <NextIntlClientProvider>
-          <div className="w-full px-[15rem] max-[600px]:px-[12rem] py-[3rem] flex flex-col h-screen dark:bg-[url('/assets/landingBackground.jpg')] dark:max-[1100px]:bg-[url('/assets/landingBackground_small.webp')] bg-[url('/assets/landingBackground-light.webp')] max-[1100px]:bg-[url('/assets/landingBackground-light_small.webp')] bg-cover relative">
+          <div className="w-full px-[15rem] max-[600px]:px-[12rem] py-[3rem] flex flex-col h-full dark:bg-[url('/assets/landingBackground.jpg')] dark:max-[1100px]:bg-[url('/assets/landingBackground_small.webp')] bg-[url('/assets/landingBackground-light.webp')] max-[1100px]:bg-[url('/assets/landingBackground-light_small.webp')] bg-cover relative">
             {/* <div
               id="layout"
               className="absolute top-0 left-0 w-full h-screen dark:bg-[rgba(0,0,0,0.30)] z-10 bg-[#ffffffb3]"
             ></div> */}
-            <div className=" flex flex-col h-screen z-40 relative">
-              <Header />
+            <div className=" flex flex-col h-screen z-50 relative">
+              {/* The header stays above the full screen pages (map, master plan, gallery...) */}
+              <div className="relative z-50">
+                <Header />
+              </div>
               {children}
             </div>
           </div>

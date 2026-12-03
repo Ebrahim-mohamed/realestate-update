@@ -8,6 +8,7 @@
     "view-project": "View Project"
   },
   "NavBars": {
+    "inquire":"inquire",
     "info": "Info",
     "location": "Location",
     "facilities": "Facilities",
