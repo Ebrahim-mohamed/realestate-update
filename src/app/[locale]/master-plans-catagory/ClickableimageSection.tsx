@@ -21,7 +21,7 @@ type Props = {
 const TOTAL_FRAMES = FRAME_COUNT; // 240 traced frames (see data/tracedShapes.ts)
 const START_NUMBER = 210000;
 const PREFIX = "CineCameraActor";
-const EXT = "png";
+const EXT = "webp";
 const WHEEL_PX_PER_FRAME = 150; // wheel distance per frame: higher = slower, lower = faster
 const TOUCH_MULTIPLIER = 2; // touch drag distance is multiplied by this
 const INVERT = false; // true = flip direction (scroll down = go backward)
