@@ -1,8 +1,8 @@
 "use client";
 
 const STEPS = {
-  en: ["Compound", "Building", "Floor", "Apartment", "360°"],
-  ar: ["المجمع", "المبنى", "الدور", "الشقة", "360°"],
+  en: ["Compound", "Building", "Floor", "Apartment"],
+  ar: ["المجمع", "المبنى", "الدور", "الشقة"],
 };
 
 // The progress pill at the top: Compound > Building > Floor > Apartment > 360°

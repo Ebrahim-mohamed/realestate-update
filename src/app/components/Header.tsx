@@ -26,7 +26,17 @@ export function Header() {
       window.location.pathname = `${params.locale}/master-plans-catagory`;
   }
   return (
-    <div className="flex w-full items-center justify-between bg-white/15 backdrop-blur-2xl border border-white/30 shadow-[0_8px_30px_rgba(0,0,0,0.25)] px-[4rem] rounded-[6rem] mb-[4rem]">
+    <div
+      className="
+        flex w-full items-center justify-between
+        px-[4rem] rounded-[6rem] mb-[4rem]
+        bg-white/60 border border-white/60
+        dark:bg-[#001a26]/60 dark:border-white/15
+        backdrop-blur-2xl
+        shadow-[0_8px_30px_rgba(0,0,0,0.25)]
+        duration-300
+      "
+    >
       <div className="   relative max-w-[15%]">
         <div className="flex items-center  justify-between ">
         <div className="max-w-[45%]">
@@ -54,7 +64,7 @@ export function Header() {
           />
         </div>
           </div>
-        <button
+        {/* <button
           className={`absolute bottom-5  w-[3.2rem] ${
             params.locale === "en" ? "left-[-8rem]" : "right-[-8rem]"
           }`}
@@ -83,7 +93,7 @@ export function Header() {
               />
             </div>
           )}
-        </button>
+        </button> */}
       </div>
       
           <MainNavBar />

@@ -1,17 +1,35 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import InquiryFormDialog from "../InquiryFormDialog";
 import { ShareSendButtons } from "../ShareSendButtons";
 import {
   FACADE,
   FLOORS,
-  HOTSPOTS,
   floorName,
-  getApartmentPlanImage,
   getPlanShapes,
   type Apartment,
   type FloorKey,
 } from "./buildingData";
+
+// The 360° tour of the apartments (opens inside the website, in an iframe)
+const TOUR_360_URL = "https://apartment.etala.net/";
+
+// 360 points on the two plans (dummy). x / y are in % of the image. Edit them as you like.
+type Spot = { x: number; y: number; en: string; ar: string };
+const GROUND_SPOTS: Spot[] = [
+  { x: 80, y: 42, en: "Reception", ar: "الريسبشن" },
+  { x: 52, y: 41, en: "Bedroom 1", ar: "غرفة نوم 1" },
+  { x: 30, y: 47, en: "Bedroom 2", ar: "غرفة نوم 2" },
+  { x: 20, y: 81, en: "Master bedroom", ar: "غرفة الماستر" },
+  { x: 83, y: 75, en: "Kitchen", ar: "المطبخ" },
+];
+const TYPICAL_SPOTS: Spot[] = [
+  { x: 77, y: 50, en: "Reception", ar: "الريسبشن" },
+  { x: 48, y: 37, en: "Bedroom 1", ar: "غرفة نوم 1" },
+  { x: 27, y: 44, en: "Bedroom 2", ar: "غرفة نوم 2" },
+  { x: 18, y: 75, en: "Master bedroom", ar: "غرفة الماستر" },
+  { x: 77, y: 69, en: "Kitchen", ar: "المطبخ" },
+];
 
 type Tab = "overview" | "payment" | "gallery" | "plan";
 
@@ -31,8 +49,12 @@ const TEXT = {
     perM2: "per m²",
     plans: "Plans from 6 to 10 years",
     enter360: "Enter 360°",
+    model: "Model",
+    groundFloor: "Ground Floor",
+    typicalFloor: "Typical Floor",
+    tourBack: "Back to the apartment",
+    tourLoading: "Loading the 360° tour...",
     inquire: "Inquire about",
-    soon360: "360° tour coming soon",
     soonPlan: "Plan coming soon",
     down: "Down payment (10%)",
     years: "years",
@@ -54,8 +76,12 @@ const TEXT = {
     perM2: "للمتر",
     plans: "خطط سداد من 6 إلى 10 سنوات",
     enter360: "ادخل 360°",
+    model: "نموذج",
+    groundFloor: "الدور الأرضي",
+    typicalFloor: "الدور المتكرر",
+    tourBack: "العودة إلى الشقة",
+    tourLoading: "جارٍ تحميل جولة 360°...",
     inquire: "استفسر عن",
-    soon360: "جولة 360° قريبًا",
     soonPlan: "المخطط قريبًا",
     down: "الدفعة المقدمة (10%)",
     years: "سنوات",
@@ -65,6 +91,67 @@ const TEXT = {
 };
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
+
+// One plan image with its caption and its 360 points.
+// The image box always keeps the ratio of the image (1999x1944) and fits the free height, so nothing scrolls.
+function PlanBlock({
+  src,
+  caption,
+  alt,
+  spots,
+  isAr,
+  onSpot,
+  onError,
+}: {
+  src: string;
+  caption: string;
+  alt: string;
+  spots: Spot[];
+  isAr: boolean;
+  onSpot: () => void;
+  onError: () => void;
+}) {
+  return (
+    <div className="min-h-0 min-w-0 flex flex-col items-center gap-[1.6rem]">
+      <div className="planArea flex-1 min-h-0 w-full flex items-center justify-center">
+        <div className="planBox relative">
+          <img
+            src={src}
+            alt={alt}
+            draggable={false}
+            onError={onError}
+            className="block w-full h-full object-contain select-none"
+          />
+          {spots.map((h) => (
+            <button
+              key={h.en}
+              type="button"
+              onClick={onSpot}
+              className={`absolute flex items-center gap-[0.8rem] cursor-pointer hover:scale-110 duration-300 ${
+                h.x > 65 ? "flex-row-reverse" : ""
+              }`}
+              style={{
+                left: `${h.x}%`,
+                top: `${h.y}%`,
+                transform: "translate(-50%, -50%)",
+              }}
+            >
+              <span className="flex items-center justify-center rounded-full bg-[#17324A] text-white border-[0.3rem] border-white shadow-[0_4px_14px_rgba(0,0,0,0.3)] w-[5rem] h-[5rem] text-[1.6rem] max-[1100px]:w-[9rem] max-[1100px]:h-[9rem] max-[1100px]:text-[3rem] font-semibold">
+                360
+              </span>
+              <span className="rounded-full bg-white/95 text-[#003349] px-[1.6rem] py-[0.8rem] text-[1.8rem] max-[1100px]:text-[3.6rem] max-[1100px]:px-[3rem] max-[1100px]:py-[1.6rem] shadow-[0_4px_14px_rgba(0,0,0,0.2)] whitespace-nowrap">
+                {isAr ? h.ar : h.en}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="shrink-0 font-semibold text-[#3a3a3a] text-[3rem] max-[1100px]:text-[5.6rem] max-[700px]:text-[4rem]">
+        {caption}
+      </div>
+    </div>
+  );
+}
 
 // The apartment page: the plan on the left, the info on the right.
 export default function ApartmentView({
@@ -84,24 +171,21 @@ export default function ApartmentView({
 }) {
   const x = isAr ? TEXT.ar : TEXT.en;
   const [tab, setTab] = useState<Tab>("overview");
-  const [toast, setToast] = useState(false);
-  const [planOk, setPlanOk] = useState(true);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [groundOk, setGroundOk] = useState(true);
+  const [typicalOk, setTypicalOk] = useState(true);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourLoaded, setTourLoaded] = useState(false);
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    []
-  );
-
+  // Open the 360° tour inside the website (iframe)
   const enter360 = () => {
-    setToast(true);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setToast(false), 2500);
+    setTourLoaded(false);
+    setTourOpen(true);
   };
 
-  const planImage = getApartmentPlanImage(model);
+  // The two plan images of the type: /assets/floor_plans/type-d-model-d-ground.webp and ...-typical.webp
+  const letter = apt.letter.toLowerCase();
+  const groundImage = `/assets/floor_plans/type-${letter}-model-${letter}-ground.webp`;
+  const typicalImage = `/assets/floor_plans/type-${letter}-model-${letter}-typical.webp`;
   const floorInfo = FLOORS[floor];
   const down = apt.price * 0.1;
 
@@ -137,47 +221,108 @@ export default function ApartmentView({
       `}
       style={{ animation: "aptFade 0.6s ease both" }}
     >
-      <style>{`@keyframes aptFade{from{opacity:0}to{opacity:1}}`}</style>
+      <style>{`
+        @keyframes aptFade{from{opacity:0}to{opacity:1}}
+        .planArea{container-type:size}
+        .planBox{width:min(100cqw,calc(100cqh * 1.0283));aspect-ratio:1999/1944}
+        @media (max-width:1100px){
+          .planArea{container-type:normal}
+          .planBox{width:100%}
+        }
+      `}</style>
 
-      {/* ---------------- Left: the apartment plan ---------------- */}
-      <div className="flex-1 min-w-0 min-h-0 flex items-center justify-center max-[1100px]:flex-none">
-        <div className="relative h-full max-h-full aspect-square max-w-full max-[1100px]:h-auto max-[1100px]:w-full rounded-[4rem] max-[1100px]:rounded-[7rem] bg-[#b9b9c9] overflow-hidden">
-          {planOk ? (
-            <img
-              src={planImage}
-              alt={x.plan}
-              draggable={false}
-              className="absolute inset-0 w-full h-full object-contain"
-              onError={() => setPlanOk(false)}
-            />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center text-[3rem] max-[1100px]:text-[6rem] text-[#003349]/60">
-              {x.soonPlan}
+      {/* ---------------- The 360° tour (iframe inside the website) ---------------- */}
+      {tourOpen && (
+        <div
+          className="
+            absolute inset-0 z-20 flex flex-col gap-[2.4rem]
+            pt-[38rem] pb-[4rem] px-[4rem] max-[1100px]:pt-[44rem] max-[700px]:px-[2rem]
+            bg-gradient-to-br from-[#e8e2d6] to-[#f6f3ed]
+          "
+          style={{ animation: "aptFade 0.4s ease both" }}
+        >
+          <div className="shrink-0 flex items-center gap-[2.4rem]">
+            <button
+              type="button"
+              onClick={() => setTourOpen(false)}
+              className="
+                flex items-center gap-[2rem] cursor-pointer
+                bg-[#17324A] hover:bg-[#003349] text-white font-semibold
+                rounded-full ps-[1.2rem] pe-[3.6rem] py-[1.2rem]
+                text-[2.6rem] max-[1100px]:text-[4.6rem] max-[1100px]:pe-[6rem] max-[1100px]:py-[2rem]
+                shadow-[0_8px_30px_rgba(0,0,0,0.25)] hover:scale-105 duration-300
+              "
+            >
+              <span className="flex items-center justify-center rounded-full bg-white text-[#17324A] w-[6rem] h-[6rem] max-[1100px]:w-[10rem] max-[1100px]:h-[10rem] text-[3rem] max-[1100px]:text-[5rem]">
+                {isAr ? "→" : "←"}
+              </span>
+              {x.tourBack}
+            </button>
+            <div className="font-serif text-[4.4rem] max-[1100px]:text-[7rem] text-[#003349] leading-none">
+              {apt.number}
             </div>
-          )}
+          </div>
 
-          {/* 360 hotspots (dummy) */}
-          {planOk &&
-            HOTSPOTS.map((h) => (
-              <button
-                key={h.label.en}
-                type="button"
-                onClick={enter360}
-                className="absolute flex items-center gap-[1rem] cursor-pointer hover:scale-110 duration-300"
-                style={{
-                  left: `${h.x}%`,
-                  top: `${h.y}%`,
-                  transform: "translate(-50%, -50%)",
-                }}
-              >
-                <span className="flex items-center justify-center rounded-full bg-[#17324A] text-white border-[0.4rem] border-white shadow-[0_4px_14px_rgba(0,0,0,0.3)] w-[6.4rem] h-[6.4rem] text-[2rem] max-[1100px]:w-[10rem] max-[1100px]:h-[10rem] max-[1100px]:text-[3.2rem] font-semibold">
-                  360
-                </span>
-                <span className="rounded-full bg-white/95 text-[#003349] px-[2rem] py-[1rem] text-[2.2rem] max-[1100px]:text-[4rem] max-[1100px]:px-[3.4rem] max-[1100px]:py-[1.8rem] shadow-[0_4px_14px_rgba(0,0,0,0.2)] whitespace-nowrap">
-                  {isAr ? h.label.ar : h.label.en}
-                </span>
-              </button>
-            ))}
+          <div className="relative flex-1 min-h-0 rounded-[4rem] max-[1100px]:rounded-[7rem] overflow-hidden bg-black shadow-[0_8px_40px_rgba(0,0,0,0.25)]">
+            {!tourLoaded && (
+              <div className="absolute inset-0 flex items-center justify-center text-white text-[3rem] max-[1100px]:text-[5.4rem]">
+                {x.tourLoading}
+              </div>
+            )}
+            <iframe
+              src={TOUR_360_URL}
+              title="360° tour"
+              onLoad={() => setTourLoaded(true)}
+              allow="fullscreen; accelerometer; gyroscope; xr-spatial-tracking; autoplay"
+              allowFullScreen
+              className="absolute inset-0 w-full h-full border-0"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ---------------- Left: the two plans (ground floor + typical floor) ---------------- */}
+      <div className="flex-1 min-w-0 min-h-0 flex items-center justify-center max-[1100px]:flex-none">
+        <div className="relative w-full h-full max-[1100px]:h-auto rounded-[4rem] max-[1100px]:rounded-[7rem] bg-white overflow-hidden flex flex-col gap-[2rem] p-[3rem] max-[1100px]:p-[7rem] max-[1100px]:pb-[22rem] max-[1100px]:gap-[6rem]">
+          <div className="shrink-0 flex items-center justify-center gap-[2.4rem] font-semibold text-[#3a3a3a] text-[3.6rem] max-[1100px]:text-[7rem] max-[700px]:text-[5rem] leading-none">
+            <span>
+              {x.model} {apt.letter}
+            </span>
+            <span className="opacity-40">·</span>
+            <span>
+              {x.type} {apt.letter}
+            </span>
+          </div>
+
+          <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-1 gap-[3rem] max-[1100px]:gap-[6rem] max-[700px]:grid-cols-1 max-[700px]:grid-rows-none">
+            {groundOk && (
+              <PlanBlock
+                src={groundImage}
+                caption={x.groundFloor}
+                alt={x.groundFloor}
+                spots={GROUND_SPOTS}
+                isAr={isAr}
+                onSpot={enter360}
+                onError={() => setGroundOk(false)}
+              />
+            )}
+            {typicalOk && (
+              <PlanBlock
+                src={typicalImage}
+                caption={x.typicalFloor}
+                alt={x.typicalFloor}
+                spots={TYPICAL_SPOTS}
+                isAr={isAr}
+                onSpot={enter360}
+                onError={() => setTypicalOk(false)}
+              />
+            )}
+            {!groundOk && !typicalOk && (
+              <div className="col-span-2 max-[700px]:col-span-1 flex items-center justify-center text-center text-[3rem] max-[1100px]:text-[6rem] text-[#003349]/60">
+                {x.soonPlan}
+              </div>
+            )}
+          </div>
 
           {/* Enter 360 */}
           <button
@@ -208,23 +353,13 @@ export default function ApartmentView({
             </span>
             {x.enter360}
           </button>
-
-          {/* "coming soon" message */}
-          {toast && (
-            <div
-              className="absolute bottom-[14rem] left-1/2 -translate-x-1/2 rounded-full bg-[#003349] text-white px-[3rem] py-[1.4rem] text-[2.6rem] max-[1100px]:text-[4.6rem] whitespace-nowrap shadow-[0_8px_30px_rgba(0,0,0,0.35)]"
-              style={{ animation: "aptFade 0.3s ease both" }}
-            >
-              {x.soon360}
-            </div>
-          )}
         </div>
       </div>
 
       {/* ---------------- Right: the info ---------------- */}
       <div
         className="
-          w-[80rem] shrink-0 min-h-0 flex flex-col
+          w-[30%] shrink-0 min-h-0 flex flex-col
           max-[1100px]:w-full max-[1100px]:flex-none
           p-[4rem] max-[1100px]:p-[7rem] max-[700px]:p-[4rem]
           rounded-[4rem] max-[1100px]:rounded-[7rem]
@@ -363,12 +498,20 @@ export default function ApartmentView({
                   className="w-full aspect-[4/3] object-cover rounded-[2.4rem] max-[1100px]:rounded-[4rem]"
                 />
               ))}
-              {planOk && (
+              {groundOk && (
                 <img
-                  src={planImage}
+                  src={groundImage}
                   alt=""
                   draggable={false}
-                  className="w-full aspect-[4/3] object-contain bg-[#b9b9c9] rounded-[2.4rem] max-[1100px]:rounded-[4rem]"
+                  className="w-full aspect-[4/3] object-contain bg-white rounded-[2.4rem] max-[1100px]:rounded-[4rem]"
+                />
+              )}
+              {typicalOk && (
+                <img
+                  src={typicalImage}
+                  alt=""
+                  draggable={false}
+                  className="w-full aspect-[4/3] object-contain bg-white rounded-[2.4rem] max-[1100px]:rounded-[4rem]"
                 />
               )}
             </div>
@@ -399,7 +542,7 @@ export default function ApartmentView({
 
         {/* Buttons */}
         <div className="mt-[3rem] max-[1100px]:mt-[6rem] flex gap-[2rem] max-[1100px]:gap-[4rem] max-[700px]:flex-col">
-          <button
+          {/* <button
             type="button"
             onClick={enter360}
             className="
@@ -412,7 +555,7 @@ export default function ApartmentView({
             "
           >
             {x.enter360}
-          </button>
+          </button> */}
           <div className="flex-[1.5] flex">
             <InquiryFormDialog
               content="inquiry-form"

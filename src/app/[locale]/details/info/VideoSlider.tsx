@@ -22,7 +22,7 @@ export default function VideoSlider() {
 
   const videoUrls = [
     "https://videos.celltekstudios.com/Etala1.mp4",
-    "https://videos.celltekstudios.com/EtalaWalkthrough.mp4",
+    "https://videos.celltekstudios.com/Walkthrough.mp4",
     "https://videos.celltekstudios.com/Story%203.mp4",
     "https://videos.celltekstudios.com/Story%204%265.mp4",
   ];
