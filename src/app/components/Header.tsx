@@ -52,12 +52,12 @@ export function Header() {
         <img
           src="/assets/etalaLogo_light.png"
           className="w-full block dark:hidden"
-          onClick={() => navigate.push(`/${params.locale}`)}
+          onClick={() => navigate.push(`/${params.locale}/details/info`)}
           />
         <img
           src="/assets/etalaLogo-dark.png"
           className="w-full hidden dark:block"
-          onClick={() => navigate.push(`/${params.locale}`)}
+          onClick={() => navigate.push(`/${params.locale}/details/info`)}
           />
           </div>
 
