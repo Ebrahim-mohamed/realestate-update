@@ -1,15 +1,23 @@
 "use client";
+import { useEffect } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import LanguageToggleSwitch from "../util/switchLang";
 import { ThemeToggle } from "./ToggelMode";
 import { MainNavBar } from "./MainNavBar";
 import { MainNavBarTab } from "./MainNavBarTab";
 import InquiryFormDialog from "./InquiryFormDialog";
+import { preloadFramesAfterLoad } from "@/app/[locale]/master-plans-catagory/framePreloader";
 
 export function Header() {
   const navigate = useRouter();
   const params = useParams();
   const path = usePathname();
+
+  // As soon as the website is open, download all the master plan frames in the background
+  useEffect(() => {
+    preloadFramesAfterLoad();
+  }, []);
+
   function backButton() {
     if (path === "/en" || path === "/ar") window.location.pathname = "";
     else if (path === "/en/location" || path === "/ar/location")

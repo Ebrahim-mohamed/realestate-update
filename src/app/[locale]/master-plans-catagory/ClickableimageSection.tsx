@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   FRAME_COUNT,
   IMAGE_HEIGHT,
@@ -11,6 +11,12 @@ import {
   type PointType,
   type UnitData,
 } from "./compoundUnits";
+import {
+  getFrameImages,
+  getLoadedFrames,
+  preloadFrames,
+  subscribeFrames,
+} from "./framePreloader";
 
 type Props = {
   selectedModel: string; // "" or "model-1" ... "model-4"
@@ -19,15 +25,11 @@ type Props = {
 };
 
 const TOTAL_FRAMES = FRAME_COUNT; // 240 traced frames (see data/tracedShapes.ts)
-const START_NUMBER = 210000;
-const PREFIX = "CineCameraActor";
-const EXT = "webp";
 const WHEEL_PX_PER_FRAME = 150; // wheel distance per frame: higher = slower, lower = faster
 const TOUCH_MULTIPLIER = 2; // touch drag distance is multiplied by this
 const INVERT = false; // true = flip direction (scroll down = go backward)
 const ENABLE_EDITOR = true; // shows the "Edit shapes" button (vertex dragging + copy JSON)
 const HIDE_WHILE_SCROLLING = false; // true = highlights only appear once scrolling has stopped
-const framePath = (i: number) => `/frames/${PREFIX}${START_NUMBER + i}.${EXT}`;
 
 type Edits = Record<number, FrameEdits>;
 
@@ -95,13 +97,14 @@ const ClickableImageSequence = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
-  const imagesRef = useRef<HTMLImageElement[]>([]);
+  const imagesRef = useRef<HTMLImageElement[]>(getFrameImages()); // shared, preloaded when the website opened
   const positionRef = useRef(0); // float frame position driven by wheel / touch
   const frameRef = useRef(0);
   const dragRef = useRef<DragTarget | null>(null);
   const touchYRef = useRef<number | null>(null);
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [loaded, setLoaded] = useState(0);
+  // number of loaded frames (the preloader starts when the website opens, so this is usually already 240)
+  const loaded = useSyncExternalStore(subscribeFrames, getLoadedFrames, () => 0);
   const [frame, setFrame] = useState(0);
   const [editMode, setEditMode] = useState(false);
   const [edits, setEdits] = useState<Edits>({});
@@ -134,26 +137,11 @@ const ClickableImageSequence = ({
   }, [frameUnits, closedPhases, selectedModel]);
 
   // ---------------------------------------------------------------------
-  // Preload frames
+  // Preload frames (shared with the whole website, see framePreloader.ts)
+  // If the visitor opened this page directly, the download starts now.
   // ---------------------------------------------------------------------
   useEffect(() => {
-    let count = 0;
-    const imgs: HTMLImageElement[] = [];
-    for (let i = 0; i < TOTAL_FRAMES; i++) {
-      const img = new Image();
-      img.onload = () => {
-        count++;
-        setLoaded(count);
-      };
-      img.onerror = () => {
-        count++;
-        setLoaded(count);
-        console.error("Failed to load", framePath(i));
-      };
-      img.src = framePath(i);
-      imgs.push(img);
-    }
-    imagesRef.current = imgs;
+    preloadFrames();
   }, []);
 
   // ---------------------------------------------------------------------
