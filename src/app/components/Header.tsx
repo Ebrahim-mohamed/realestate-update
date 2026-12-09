@@ -40,7 +40,7 @@ export function Header() {
         px-[4rem] rounded-[6rem] mb-[4rem]
         bg-white/60 border border-white/60
         dark:bg-[#001a26]/60 dark:border-white/15
-        backdrop-blur-2xl
+        backdrop-blur-2xl gap-[5rem]
         shadow-[0_8px_30px_rgba(0,0,0,0.25)]
         duration-300
       "

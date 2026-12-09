@@ -35,14 +35,14 @@ export default function InfoComponent({
           className={`${
             isSelected
               ? "w-[12rem] max-[1100px]:w-[18rem] max-[900px]:w-[12rem] max-[500px]:w-[13rem]"
-              : "w-[20rem] max-[1200px]:w-[30rem] max-[900px]:w-[18rem] max-[700px]:w-[30rem]"
+              : "w-[20rem] max-[1400px]:w-[15rem] max-[900px]:w-[18rem] max-[700px]:w-[30rem]"
           } duration-500`}
         />
         <p
           className={`${
             isSelected
               ? "text-[3.6rem] max-[1100px]:text-[5.4rem] max-[900px]:text-[4rem]"
-              : "text-[5rem] max-[1100px]:text-[7rem] max-[900px]:text-[5rem]"
+              : "text-[5rem] max-[1400px]:text-[4rem] max-[900px]:text-[5rem]"
           } font-semibold text-center dark:text-white text-[#1F1F1F] duration-500 ${arabicFont}`}
         >
           {header}
@@ -59,7 +59,7 @@ export default function InfoComponent({
       >
         <div className="overflow-hidden">
           <p
-            className={`px-[1rem] max-[1100px]:text-[6rem] max-[900px]:text-[4rem] max-[1100px]:leading-[7rem] text-[2.5rem] max-[3000px]:text-[3rem] font-medium dark:text-white text-[#1F1F1F] leading-[4rem] text-center ${arabicFont}`}
+            className={`px-[1rem] max-[1400px]:text-[3rem] max-[900px]:text-[4rem] max-[1100px]:leading-[7rem] text-[2.5rem] max-[3000px]:text-[3rem] font-medium dark:text-white text-[#1F1F1F] leading-[4rem] text-center ${arabicFont}`}
           >
             {t(phrase || "")}
           </p>
