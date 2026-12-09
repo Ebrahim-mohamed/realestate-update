@@ -5,8 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import ClickableImageSequence from "./ClickableimageSection";
 import { TypesDock } from "./TypesDock";
 
-// Where the "Floor plan" button goes (change it if your floor plan page has another path)
-const FLOOR_PLAN_ROUTE = "specific-type/floor-plans";
+// Where the "Floor plan" button goes: /en/details/floor-plans (or /ar/details/floor-plans)
+const FLOOR_PLAN_ROUTE = "details/floor-plans";
 
 export default function MasterPlansCategory() {
   const params = useParams();
@@ -24,6 +24,7 @@ export default function MasterPlansCategory() {
     setSelectedModel(model);
   };
 
+  // The "Floor plan" button of the dock opens the floor plans page of the chosen type
   const handleFloorPlan = (model: string) => {
     router.push(`/${params.locale}/${FLOOR_PLAN_ROUTE}?model=${model}`);
   };
